@@ -1,0 +1,161 @@
+---
+import Layout from '../../components/Layout.astro';
+
+const productId = Astro.params.id;
+const res = await fetch(`http://localhost:${Astro.props.PORT || 4321}/api/products`);
+const data = res.ok ? await res.json() : { products: [] };
+const product = data.products.find((p: { id: number }) => p.id === parseInt(productId || '0'));
+
+if (!product) {
+  return Astro.redirect('/');
+}
+
+const formattedPrice = `$${product.price.toFixed(2)}`;
+const inStock = product.stock > 0;
+---
+
+<Layout title={`${product.name} - MyShop`}>
+  <div class="container">
+    <a href="/" class="back-link">← Back to Products</a>
+    
+    <div class="product-detail">
+      <div class="image-section">
+        {product.image_url ? (
+          <img src={product.image_url} alt={product.name} />
+        ) : (
+          <div class="placeholder">No Image Available</div>
+        )}
+      </div>
+      
+      <div class="info-section">
+        <span class="category">{product.category}</span>
+        <h1>{product.name}</h1>
+        <p class="price">{formattedPrice}</p>
+        <p class={`stock ${inStock ? 'in-stock' : 'out-of-stock'}`}>
+          {inStock ? `${product.stock} in stock` : 'Out of stock'}
+        </p>
+        
+        <div class="description">
+          <h3>Description</h3>
+          <p>{product.description || 'No description available.'}</p>
+        </div>
+        
+        <div class="meta">
+          <p><strong>Added:</strong> {new Date(product.created_at).toLocaleDateString()}</p>
+          <p><strong>Last Updated:</strong> {new Date(product.updated_at).toLocaleDateString()}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .back-link {
+    display: inline-block;
+    margin-bottom: 1.5rem;
+    color: #4ecca3;
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .back-link:hover {
+    text-decoration: underline;
+  }
+
+  .product-detail {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    background: #fff;
+    padding: 2rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+
+  .image-section {
+    height: 400px;
+    background: #e8e8e8;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .image-section img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .placeholder {
+    color: #999;
+  }
+
+  .category {
+    display: inline-block;
+    background: #1a1a2e;
+    color: #fff;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  h1 {
+    margin-bottom: 1rem;
+  }
+
+  .price {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #4ecca3;
+    margin-bottom: 1rem;
+  }
+
+  .stock {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-weight: 500;
+    margin-bottom: 1.5rem;
+  }
+
+  .in-stock {
+    background: #e8f5e9;
+    color: #2e7d32;
+  }
+
+  .out-of-stock {
+    background: #ffebee;
+    color: #c62828;
+  }
+
+  .description {
+    margin: 1.5rem 0;
+    padding: 1rem;
+    background: #f9f9f9;
+    border-radius: 6px;
+  }
+
+  .description h3 {
+    margin-bottom: 0.5rem;
+    color: #1a1a2e;
+  }
+
+  .meta {
+    color: #666;
+    font-size: 0.9rem;
+  }
+
+  .meta p {
+    margin: 0.25rem 0;
+  }
+
+  @media (max-width: 768px) {
+    .product-detail {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

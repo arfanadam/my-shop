@@ -1,0 +1,301 @@
+---
+import Layout from '../components/Layout.astro';
+
+const res = await fetch(`http://localhost:${Astro.props.PORT || 4321}/api/products`);
+const data = res.ok ? await res.json() : { products: [] };
+const products = data.products;
+---
+
+<Layout title="Admin - MyShop">
+  <div class="container">
+    <h1>Admin Dashboard</h1>
+    
+    <div class="admin-grid">
+      <div class="add-form">
+        <h2>Add New Product</h2>
+        <form id="addForm" class="form">
+          <div class="form-group">
+            <label for="name">Product Name *</label>
+            <input type="text" id="name" name="name" required maxlength="255" />
+          </div>
+          
+          <div class="form-group">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" maxlength="2000" rows="3"></textarea>
+          </div>
+          
+          <div class="form-group">
+            <label for="price">Price *</label>
+            <input type="number" id="price" name="price" step="0.01" min="0.01" required />
+          </div>
+          
+          <div class="form-group">
+            <label for="category">Category *</label>
+            <select id="category" name="category" required>
+              <option value="electronics">Electronics</option>
+              <option value="clothing">Clothing</option>
+              <option value="kitchen">Kitchen</option>
+              <option value="office">Office</option>
+              <option value="sports">Sports</option>
+              <option value="books">Books</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="image_url">Image URL</label>
+            <input type="url" id="image_url" name="image_url" placeholder="https://example.com/image.jpg" />
+          </div>
+          
+          <div class="form-group">
+            <label for="stock">Stock *</label>
+            <input type="number" id="stock" name="stock" min="0" value="0" required />
+          </div>
+          
+          <button type="submit" class="btn-primary">Add Product</button>
+          <div id="addMessage" class="message"></div>
+        </form>
+      </div>
+      
+      <div class="product-list">
+        <h2>All Products ({products.length})</h2>
+        <table class="product-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="productTableBody">
+            {products.map(product => (
+              <tr data-id={product.id}>
+                <td>{product.id}</td>
+                <td>{product.name}</td>
+                <td>${product.price.toFixed(2)}</td>
+                <td class={product.stock > 0 ? 'in-stock' : 'out-of-stock'}>
+                  {product.stock}
+                </td>
+                <td>
+                  <button class="btn-edit" onclick={`editProduct(${product.id})`}>Edit</button>
+                  <button class="btn-delete" onclick={`deleteProduct(${product.id})`}>Delete</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  async function handleFormSubmit(e: Event) {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const messageDiv = form.querySelector('.message') as HTMLElement;
+    const formData = new FormData(form);
+    
+    const data: Record<string, unknown> = {};
+    formData.forEach((value, key) => {
+      data[key] = key === 'price' || key === 'stock' ? Number(value) : value;
+    });
+    
+    try {
+      const res = await fetch('/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      
+      const result = await res.json();
+      
+      if (res.ok) {
+        messageDiv.className = 'message success';
+        messageDiv.textContent = 'Product added successfully!';
+        form.reset();
+        setTimeout(() => location.reload(), 1000);
+      } else {
+        messageDiv.className = 'message error';
+        messageDiv.textContent = result.error || 'Failed to add product';
+      }
+    } catch (err) {
+      messageDiv.className = 'message error';
+      messageDiv.textContent = 'An error occurred';
+    }
+  }
+  
+  document.getElementById('addForm')?.addEventListener('submit', handleFormSubmit);
+  
+  async function deleteProduct(id: number) {
+    if (!confirm('Are you sure you want to delete this product?')) return;
+    
+    try {
+      const res = await fetch(`/api/products?id=${id}`, { method: 'DELETE' });
+      const result = await res.json();
+      
+      if (res.ok) {
+        document.querySelector(`tr[data-id="${id}"]`)?.remove();
+        alert('Product deleted');
+      } else {
+        alert(result.error || 'Failed to delete');
+      }
+    } catch (err) {
+      alert('An error occurred');
+    }
+  }
+  
+  async function editProduct(id: number) {
+    const newName = prompt('Enter new name:');
+    if (!newName) return;
+    
+    const newPrice = prompt('Enter new price:');
+    if (!newPrice) return;
+    
+    try {
+      const res = await fetch(`/api/products?id=${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newName, price: parseFloat(newPrice) }),
+      });
+      
+      const result = await res.json();
+      
+      if (res.ok) {
+        alert('Product updated');
+        location.reload();
+      } else {
+        alert(result.error || 'Failed to update');
+      }
+    } catch (err) {
+      alert('An error occurred');
+    }
+  }
+</script>
+
+<style>
+  .admin-grid {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 2rem;
+  }
+  
+  .add-form, .product-list {
+    background: #fff;
+    padding: 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+  
+  h2 {
+    margin-bottom: 1rem;
+    color: #1a1a2e;
+  }
+  
+  .form-group {
+    margin-bottom: 1rem;
+  }
+  
+  label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-weight: 500;
+    color: #333;
+  }
+  
+  input, textarea, select {
+    width: 100%;
+    padding: 0.5rem;
+    border: 2px solid #ddd;
+    border-radius: 4px;
+    font-size: 1rem;
+  }
+  
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: #4ecca3;
+  }
+  
+  .btn-primary {
+    width: 100%;
+    padding: 0.75rem;
+    background: #1a1a2e;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  
+  .btn-primary:hover {
+    background: #4ecca3;
+    color: #1a1a2e;
+  }
+  
+  .message {
+    margin-top: 1rem;
+    padding: 0.5rem;
+    border-radius: 4px;
+    text-align: center;
+  }
+  
+  .message.success {
+    background: #e8f5e9;
+    color: #2e7d32;
+  }
+  
+  .message.error {
+    background: #ffebee;
+    color: #c62828;
+  }
+  
+  .product-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  
+  .product-table th, .product-table td {
+    padding: 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+  }
+  
+  .product-table th {
+    background: #f5f5f5;
+    font-weight: 600;
+  }
+  
+  .in-stock {
+    color: #2e7d32;
+  }
+  
+  .out-of-stock {
+    color: #c62828;
+  }
+  
+  .btn-edit, .btn-delete {
+    padding: 0.25rem 0.5rem;
+    margin-right: 0.5rem;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+  
+  .btn-edit {
+    background: #2196f3;
+    color: #fff;
+  }
+  
+  .btn-delete {
+    background: #f44336;
+    color: #fff;
+  }
+  
+  @media (max-width: 900px) {
+    .admin-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

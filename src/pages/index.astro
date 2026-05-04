@@ -1,0 +1,85 @@
+---
+import Layout from '../components/Layout.astro';
+import ProductCard from '../components/ProductCard.astro';
+import SearchBar from '../components/SearchBar.astro';
+
+const searchParams = Astro.url.search;
+const res = await fetch(`http://localhost:${Astro.props.PORT || 4321}/api/products${searchParams}`);
+const data = res.ok ? await res.json() : { products: [], pagination: { page: 1, pages: 1 } };
+const { products, pagination } = data;
+---
+
+<Layout title="MyShop - Product Catalog">
+  <div class="container">
+    <h1>Product Catalog</h1>
+    
+    <SearchBar />
+
+    {products.length === 0 ? (
+      <div class="empty-state">
+        <p>No products found. Try a different search or add some products!</p>
+      </div>
+    ) : (
+      <div class="product-grid">
+        {products.map(product => (
+          <ProductCard product={product} />
+        ))}
+      </div>
+    )}
+
+    {pagination && pagination.pages > 1 && (
+      <div class="pagination">
+        {pagination.page > 1 && (
+          <a href={`/?page=${pagination.page - 1}`} class="page-link">Previous</a>
+        )}
+        <span class="page-info">Page {pagination.page} of {pagination.pages}</span>
+        {pagination.page < pagination.pages && (
+          <a href={`/?page=${pagination.page + 1}`} class="page-link">Next</a>
+        )}
+      </div>
+    )}
+  </div>
+</Layout>
+
+<style>
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    background: #fff;
+    border-radius: 8px;
+    color: #666;
+  }
+
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 0;
+  }
+
+  .page-link {
+    padding: 0.5rem 1rem;
+    background: #1a1a2e;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 4px;
+    transition: background 0.2s;
+  }
+
+  .page-link:hover {
+    background: #4ecca3;
+    color: #1a1a2e;
+  }
+
+  .page-info {
+    color: #666;
+  }
+</style>

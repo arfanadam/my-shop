@@ -1,0 +1,84 @@
+---
+const categories = ['All', 'Electronics', 'Clothing', 'Kitchen', 'Office', 'Sports', 'Books'];
+const initialQuery = Astro.url.searchParams.get('q') || '';
+const initialCategory = Astro.url.searchParams.get('category') || '';
+---
+
+<form class="search-form" action="/" method="GET">
+  <div class="search-inputs">
+    <input
+      type="text"
+      name="q"
+      placeholder="Search products..."
+      value={initialQuery}
+      maxlength="100"
+      pattern="[a-zA-Z0-9\s\-_.]*"
+      required
+    />
+    <select name="category">
+      <option value="">All Categories</option>
+      {categories.map(cat => (
+        <option value={cat.toLowerCase()} selected={initialCategory === cat.toLowerCase()}>
+          {cat}
+        </option>
+      ))}
+    </select>
+  </div>
+  <button type="submit">Search</button>
+</form>
+
+<style>
+  .search-form {
+    margin-bottom: 2rem;
+  }
+
+  .search-inputs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    border: 2px solid #ddd;
+    border-radius: 6px;
+    font-size: 1rem;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus {
+    outline: none;
+    border-color: #4ecca3;
+  }
+
+  select {
+    padding: 0.75rem 1rem;
+    border: 2px solid #ddd;
+    border-radius: 6px;
+    font-size: 1rem;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  select:focus {
+    outline: none;
+    border-color: #4ecca3;
+  }
+
+  button {
+    padding: 0.75rem 1.5rem;
+    background: #1a1a2e;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  button:hover {
+    background: #4ecca3;
+    color: #1a1a2e;
+  }
+</style>
